@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Highlights 2026</title>
+<meta name="claude:search" content="Árbol de Navidad interactivo con seis bolitas, cada una un highlight de 2026 de la unidad Gestión de Amenazas Infecciosas (IHM) de la OPS. Se hace clic en una bolita para ver la cifra, el taller y los resultados; debajo del árbol hay regalos y el más grande abre el resumen del año. Noche azul con nieve y luces titilantes.">
+<style>
+/* Idea: árbol de Navidad de noche azul OPS; las bolitas son los highlights y los regalos de abajo cierran con el resumen. */
+:root{
+  --night:#0b2f4d; --db:#236192; --lb:#009cde; --or:#ff671f; --ice:#e8f6fd; --ink:#1b2a38;
+  --font:Frutiger,"Frutiger LT Std",Arial,Helvetica,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(120% 80% at 50% 0%,#1d5a8c 0%,var(--night) 72%) fixed;color:#fff;font-family:var(--font);min-height:100vh;overflow-x:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.wrap{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:18px 20px 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:center;min-height:100vh}
+@media (max-width:900px){.wrap{grid-template-columns:1fr;min-height:0}}
+.side img{width:clamp(220px,30vw,340px);height:auto;display:block}
+.kicker{margin-top:28px;font-size:clamp(14px,1.8vw,18px);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#bfe6f7}
+.side h1{margin:6px 0 0;font-size:clamp(34px,5.4vw,64px);line-height:1.05;font-weight:800;text-wrap:balance}
+.side h1 span{color:var(--or)}
+.side p{margin:14px 0 0;font-size:clamp(16px,1.9vw,20px);line-height:1.4;max-width:34ch}
+.meta{margin-top:18px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:#9fdcf7}
+.go{margin-top:22px;border:0;border-radius:999px;background:var(--or);color:#fff;font-weight:800;font-size:18px;padding:13px 28px;cursor:pointer;box-shadow:0 4px 0 #b3440c}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #b3440c}
+.treebox{display:flex;justify-content:center}
+#tree{height:min(86vh,820px);width:auto;max-width:100%;display:block;overflow:visible}
+@media (max-width:900px){#tree{height:auto;width:100%;max-width:560px}}
+.orn{cursor:pointer}
+.orn .ball{transform-box:fill-box;transform-origin:center;transition:transform .2s}
+.orn:hover .ball,.orn:focus-visible .ball,.orn2:hover .ball,.orn2:focus-visible .ball{transform:scale(1.12)}.orn2{cursor:pointer;outline:none}
+.orn:focus-visible{outline:none}
+.orn:focus-visible .ring{opacity:1}
+.ring{opacity:0;fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:5 4}
+.gift{cursor:pointer}
+.gift:hover{filter:brightness(1.08)}
+.tw{animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.25}}
+.starglow{animation:tw 3s ease-in-out infinite}
+</style>
+<div id="snowwrap"><canvas id="snow" aria-hidden="true"></canvas></div>
+<div class="wrap">
+  <div class="side">
+    <img src="logo_ops_apilado.png" alt="OPS, Organización Panamericana de la Salud y Organización Mundial de la Salud, Región de las Américas">
+    <div class="kicker">Gestión de Amenazas Infecciosas (IHM)</div>
+    <h1>Highlights <span>2026</span></h1>
+  </div>
+  <div class="treebox">
+    <svg id="tree" viewBox="0 0 600 760" role="group" aria-label="Árbol de Navidad con seis bolitas, regalos y una estrella con el equipo"></svg>
+  </div>
+</div>
+
+<style>
+.veil{position:fixed;inset:0;background:rgba(5,20,35,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.veil.on{display:flex}
+.card{width:min(1000px,100%);max-height:100%;overflow:auto;border-radius:20px;padding:clamp(18px,3vw,32px);display:grid;gap:clamp(10px,1.6vw,16px);background:#fff;color:var(--ink);border:6px solid var(--pc)}
+.card .pill{justify-self:start;font-weight:700;font-size:14px;letter-spacing:.05em;text-transform:uppercase;padding:7px 16px;border-radius:999px;background:var(--pc);color:#fff}
+.card .row{display:flex;align-items:baseline;gap:clamp(12px,2.4vw,28px);flex-wrap:wrap}
+.card .big{font-size:clamp(76px,11vw,130px);line-height:.9;font-weight:800;color:var(--pc)}
+.card .unit{font-size:clamp(22px,3.2vw,36px);font-weight:800;line-height:1.1;max-width:20ch}
+.card h2{margin:0;font-size:clamp(18px,2.2vw,24px);line-height:1.2;font-weight:700;max-width:46ch;text-wrap:balance}
+.card ul{margin:0;padding-left:22px;display:grid;gap:6px;font-size:clamp(15px,1.7vw,18px);line-height:1.35;max-width:70ch}
+.card .line{margin:0;font-size:clamp(17px,2vw,21px);line-height:1.35;max-width:52ch;color:#33485a}
+.card .out{margin:0;font-size:clamp(15px,1.7vw,18px);line-height:1.35;font-weight:700;color:var(--db);max-width:70ch}
+.card .photo{width:100%;max-height:26vh;object-fit:cover;border-radius:12px;border:4px solid var(--pc);display:block}
+.card .nophoto{height:clamp(70px,12vh,120px);border-radius:12px;border:3px dashed #a9bccb;background:repeating-linear-gradient(45deg,#f3f8fb 0 12px,#e8f1f7 12px 24px);display:flex;align-items:center;justify-content:center;color:#5d7487;font-weight:700;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{background:var(--pc);color:#fff;font-weight:700;font-size:14px;padding:5px 14px;border-radius:999px}
+.sum{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:10px 18px}
+@media (max-width:640px){.sum{grid-template-columns:1fr}}
+.sum li{display:flex;align-items:center;gap:12px;font-size:clamp(16px,1.8vw,19px);font-weight:700}
+.sum b{flex:0 0 auto;min-width:66px;text-align:center;font-size:26px;padding:4px 10px;border-radius:10px;color:#fff;background:var(--c)}
+.sum li.dk b{color:var(--ink)}
+.sum small{display:block;font-weight:400;color:#51677a;font-size:14px}
+.areas{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.4vw,14px)}
+@media (max-width:700px){.areas{grid-template-columns:1fr 1fr}}
+.areas button{display:grid;gap:8px;justify-items:start;text-align:left;font:inherit;color:var(--ink);background:#f3f8fb;border:0;border-radius:14px;padding:12px 14px;cursor:pointer;box-shadow:inset 0 0 0 2px #d5e4ee;border-left:8px solid var(--ac)}
+.areas button:hover,.areas button:focus-visible{box-shadow:inset 0 0 0 3px var(--ac);outline:none}
+.areas .st{display:flex}
+.areas .st img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;margin-left:-10px;background:#fff}
+.areas .st img:first-child{margin-left:0}
+.areas b{font-size:clamp(14px,1.6vw,17px);line-height:1.2}
+.areas small{font-size:13px;color:#51677a}
+.ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:clamp(10px,1.6vw,18px) 10px}
+.ppl figure{margin:0;display:grid;justify-items:center;gap:6px;text-align:center}
+.ppl img{width:clamp(72px,9vw,96px);height:clamp(72px,9vw,96px);border-radius:50%;object-fit:cover;border:4px solid var(--pc);background:#fff}
+.ppl figcaption{font-weight:700;font-size:clamp(13px,1.4vw,15px);line-height:1.2}
+.card.wide{width:min(1240px,100%)}
+.team{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-start}
+.team section{border-top:4px solid var(--ac);padding-top:6px}
+.team h3{margin:0 0 6px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ac)}
+.team .ppl{display:flex;gap:6px}
+.team .ppl figure{width:78px;gap:4px}
+.team .ppl img{width:56px;height:56px;border-width:3px;border-color:var(--ac)}
+.team .ppl figcaption{font-size:11.5px;line-height:1.15}
+.ppl.all{grid-template-columns:repeat(8,1fr);gap:14px 8px}
+@media (max-width:900px){.ppl.all{grid-template-columns:repeat(4,1fr)}}
+.ppl.all img{width:clamp(54px,min(6.4vw,10vh),92px);height:clamp(54px,min(6.4vw,10vh),92px);border-color:var(--ac)}
+.card.bare .pill,.card.bare h2{display:none}
+.pubs{display:grid;grid-template-columns:repeat(3,minmax(0,210px));justify-content:center;gap:clamp(10px,2vh,20px) clamp(14px,2.4vw,32px);padding:clamp(6px,1.4vw,14px) 4px 2px}
+.pubs.many{grid-template-columns:repeat(4,minmax(0,180px))}
+.pubs.one{grid-template-columns:minmax(0,clamp(150px,30vh,260px))}
+.pubs .cv{width:clamp(96px,15.5vh,160px);margin:0 auto}
+.pubs.one .cv{width:100%}
+.pubs a{display:grid;grid-template-rows:auto 1fr;gap:16px;text-decoration:none;color:var(--ink);outline:none}
+.pubs .cv{position:relative;aspect-ratio:3/4;transition:transform .2s,box-shadow .2s;border-radius:6px;background:#fff;box-shadow:0 2px 4px rgba(15,40,65,.18),0 10px 24px rgba(15,40,65,.22)}
+.pubs a:hover .cv,.pubs a:focus-visible .cv{transform:translateY(-5px);box-shadow:0 4px 8px rgba(15,40,65,.2),0 16px 30px rgba(15,40,65,.28)}
+.pubs .cv::before{content:"";position:absolute;inset:0 auto 0 0;width:5%;border-radius:6px 0 0 6px;background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(255,255,255,.12) 60%,rgba(0,0,0,0));z-index:1;pointer-events:none}
+.pubs img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(15,40,65,.12)}
+.pubs a.course .cv{border-radius:18px;padding:8px;background:#10202e}
+.pubs a.course .cv::before{display:none}
+.pubs a.course img{border-radius:11px}
+.pubs .tx{text-align:center}
+.pubs small{display:block;font-weight:700;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#ff671f;margin-bottom:2px}
+.pubs span{font-size:clamp(11px,1vw,13px);line-height:1.25;font-weight:700}
+.card h2.hl{font-size:clamp(26px,4vw,48px);line-height:1.08;font-weight:800;color:var(--pc);max-width:24ch;text-wrap:balance}
+.card .more{justify-self:start;background:var(--pc);color:#fff;font-weight:700;font-size:17px;padding:11px 24px;border-radius:999px;text-decoration:none}
+.card .more.off{background:transparent;color:#6a7f90;box-shadow:inset 0 0 0 2px #b9c9d6;border:0;cursor:default}
+.pbox{display:flex;justify-content:center;align-items:center}
+.pbox .photo{width:auto;height:auto;max-width:100%;max-height:clamp(200px,56vh,540px);object-fit:contain;border:4px solid var(--pc);border-radius:12px;display:block}
+@media (min-width:821px){
+.card.two{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-areas:"pill pic" "title pic" "link pic" "sp pic" "ctl ctl";column-gap:clamp(18px,2.4vw,32px);align-content:start}
+.card.two .pill{grid-area:pill}.card.two h2{grid-area:title}.card.two .more{grid-area:link;align-self:start}.card.two #ppic{grid-area:pic}.card.two .ctl{grid-area:ctl}
+.card.two h2.hl{font-size:clamp(24px,3.1vw,40px)}
+.card.two #ppic{align-self:center;display:flex;align-items:center;justify-content:center}
+.card.two .pbox{align-self:center}
+}
+.pubs.dash{grid-template-columns:repeat(2,minmax(0,clamp(260px,34vw,440px)));gap:clamp(16px,3vw,40px)}
+.pubs.dash .cv{width:100%;aspect-ratio:16/10;border-radius:9px;background:#e9eff4;padding-top:18px;overflow:hidden}
+.pubs.dash .cv::before{content:"";position:absolute;inset:0 0 auto 0;width:auto;height:18px;border-radius:9px 9px 0 0;background:radial-gradient(circle 3px at 11px 9px,#ff5f57 98%,transparent),radial-gradient(circle 3px at 22px 9px,#febc2e 98%,transparent),radial-gradient(circle 3px at 33px 9px,#28c840 98%,transparent),linear-gradient(#d9e1e8,#d9e1e8)}
+.pubs.dash img{object-fit:cover;object-position:top left;border-radius:0 0 9px 9px}
+.pubs.dash .cv::after{display:none}
+.pubs.dash small{color:#009cde}
+.pubs.dash span{font-size:clamp(12px,1.2vw,15px)}
+.ctl{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.ctl button{background:var(--db);color:#fff;border:0;border-radius:999px;font-weight:700;font-size:16px;padding:10px 22px;cursor:pointer}
+.ctl button.ghost{background:transparent;color:var(--db);box-shadow:inset 0 0 0 2px var(--db)}
+.ctl .grp{display:flex;gap:10px}
+.fs{position:fixed;top:14px;right:14px;z-index:5;display:none;align-items:center;gap:8px;background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 16px;font:700 14px Arial,sans-serif;cursor:pointer;backdrop-filter:blur(4px)}
+.fs:hover,.fs:focus-visible{background:rgba(255,255,255,.28);outline:none}
+.fs svg{width:16px;height:16px}
+</style>
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+  <div class="card" id="card">
+    <span class="pill" id="ptag"></span>
+    <div class="row" id="prow"><div class="big" id="pbig"></div><div class="unit" id="punit"></div></div>
+    <h2 id="ptitle"></h2>
+    <p class="line" id="pline"></p>
+    <ul class="sum" id="psum" style="display:none"></ul>
+    <div id="ppic"></div>
+    <a class="more" id="plink" target="_blank" rel="noopener noreferrer" style="display:none"></a>
+    <div class="ctl">
+      <button type="button" class="ghost" id="pclose">Cerrar</button>
+      <div class="grp"><button type="button" id="pprev">Anterior</button><button type="button" id="pnext">Siguiente</button></div>
+    </div>
+  </div>
+</div>
+
+<button type="button" class="fs" id="fsBtn" aria-label="Pantalla completa"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5"/></svg><span id="fsTxt">Pantalla completa</span></button>
+<script>
+// Para cambiar un highlight, edita HL. "photo" es opcional: sin foto se muestra un recuadro "Foto grupal por agregar".
+var HL=[
+ {c:"#ff671f",lab:"Barbados",url:"https://www.paho.org/en/news/6-3-2026-caribbean-health-professionals-strengthen-critical-care-skills-improve-preparedness",photo:"brb.jpg",pos:"50% 50%",alt:"Participantes del taller practicando con simulación clínica en Barbados",mo:"Marzo",tag:"Marzo · Barbados",num:"45",short:"profesionales",unit:"profesionales de 13 países y territorios",
+  title:"Taller de cuidados críticos para infecciones respiratorias graves",
+  line:"Reconocimiento temprano, oxigenoterapia y ventilación mecánica."},
+ {c:"#009cde",lab:"México",url:"https://www.paho.org/es/noticias/15-5-2026-ops-e-indre-coorganizan-curso-certificacion-sobre-sustancias-infecciosas",mo:"Mayo",tag:"Mayo · México",num:"48",short:"profesionales",unit:"profesionales capacitados",
+  title:"Capacitación OMS/IATA sobre envío de sustancias infecciosas",
+  line:"Laboratorios listos para el transporte seguro de muestras en la Copa Mundial de la FIFA 2026.",
+  photo:"mexico.jpg",pos:"50% 50%",alt:"Foto de grupo de los participantes de la capacitación en México, junto a los banners del curso"},
+ {c:"#e8f6fd",dk:1,ac:"#236192",lab:"Chile",url:"https://www.paho.org/en/news/13-6-2026-countries-americas-make-progress-prevention-and-control-hospital-acquired-infections",photo:"chl.jpg",pos:"50% 50%",alt:"Participantes del taller de ECMO en Chile alrededor de la mesa de práctica",mo:"Junio",tag:"Junio · Chile",num:"2",short:"días de ECMO",unit:"días de taller de ECMO",
+  title:"Taller regional sobre oxigenación por membrana extracorpórea",
+  line:"Prácticas en simulación para atender falla respiratoria y cardiopulmonar grave."},
+ {c:"#236192",lab:"Panamá",url:"https://www.paho.org/en/news/12-6-2026-paho-and-partners-strengthen-surveillance-hantavirus-and-other-hemorrhagic-fevers",mo:"Sept",tag:"Septiembre · Panamá",num:"10",short:"países",unit:"países",
+  title:"Taller regional de vigilancia de hantavirus y arenavirus",
+  line:"Se revisaron las directrices regionales sobre fiebres hemorrágicas virales.",
+  photo:"panama.jpg",pos:"50% 78%",alt:"Participantes del taller frente al Instituto Gorgas en Panamá"},
+ {c:"#ff671f",lab:"Trinidad y T.",l2:["Trinidad y","Tobago"],url:"https://www.paho.org/en/news/17-9-2026-paho-and-carpha-convene-10-caribbean-countries-and-territories-align-respiratory",photo:"tto.jpg",pos:"50% 50%",alt:"Foto de grupo de los participantes del taller CARPHA/OPS en Trinidad y Tobago, junto a los banners",mo:"Sept",tag:"Septiembre · Trinidad y Tobago",num:"10",short:"países y territorios",unit:"países y territorios",
+  title:"Taller OPS/CARPHA de vigilancia de infecciones respiratorias graves",
+  line:"Sitios centinela, muestras y evaluación de riesgo, con un anexo para el Caribe."},
+ {c:"#009cde",lab:"Puerto Rico",url:"https://www.paho.org/en/news/22-10-2026-experts-across-americas-gathered-shape-guidance-event-based-surveillance-early",photo:"pri.jpg",pos:"50% 50%",alt:"Foto de grupo de los participantes de la reunión de validación en Puerto Rico",mo:"Octubre",tag:"Octubre · Puerto Rico",num:"11",short:"países y territorios",unit:"países y territorios",
+  title:"Validación de la guía de vigilancia basada en eventos",
+  line:"Enfoque Una Salud. La guía está en revisión final antes de publicarse."}
+];
+var AB=["MAR","MAY","JUN","SEP","SEP","OCT"];
+var POS=[[300,188,34],[250,302,38],[352,308,38],[205,432,40],[310,448,40],[412,458,40]];
+var SAR=[300,558,36];
+var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+var svg=document.getElementById("tree"),h="";
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+var rnd=rng(11);
+var CX=300;
+var TIERS=[{top:300,bot:600,hw:262,n:7},{top:226,bot:505,hw:214,n:6},{top:150,bot:400,hw:166,n:5},{top:92,bot:298,hw:120,n:4},{top:58,bot:206,hw:80,n:3}];
+function tierPath(t){
+  var H=t.bot-t.top,d="M"+CX+","+t.top+" Q"+(CX+t.hw*.5)+","+(t.top+H*.62)+" "+(CX+t.hw)+","+(t.bot-10),w=2*t.hw/t.n;
+  for(var i=0;i<t.n;i++){var xr=CX+t.hw-i*w,xl=xr-w;d+=" Q"+(xr-w/2)+","+(t.bot+28)+" "+xl+","+(t.bot-10);}
+  d+=" Q"+(CX-t.hw*.5)+","+(t.top+H*.62)+" "+CX+","+t.top+"Z";return d;
+}
+function hwAt(t,y){ if(y<t.top||y>t.bot)return 0; if(y>=t.bot-10)return t.hw; var H=t.bot-t.top,best=0;
+  for(var u=0;u<=1.001;u+=.02){var yy=t.top+H*(2*(1-u)*u*.62+u*u*(1-10/H)),xx=t.hw*(2*(1-u)*u*.5+u*u);if(yy<=y)best=xx;}return best;}
+function allowed(x,y,m){var w=0;TIERS.forEach(function(t){w=Math.max(w,hwAt(t,y));});return Math.abs(x-CX)<=w-m;}
+
+h+='<defs>'+
+ '<radialGradient id="sg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3c4" stop-opacity=".8"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>'+
+ '<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#4cc3f5" stop-opacity=".35"/><stop offset="1" stop-color="#4cc3f5" stop-opacity="0"/></radialGradient>'+
+ '<linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37a676"/><stop offset=".55" stop-color="#1f7d57"/><stop offset="1" stop-color="#145a40"/></linearGradient>'+
+ '<radialGradient id="sh" cx=".32" cy=".28" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".35" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>'+
+ '<pattern id="pdots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.4" fill="#fff" opacity=".5"/><circle cx="11" cy="11" r="2.4" fill="#fff" opacity=".5"/></pattern>'+
+ '<pattern id="pstr" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="16" fill="#fff" opacity=".4"/></pattern>'+
+ '<pattern id="psn" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M11 5v12M5 11h12M7 7l8 8M15 7l-8 8" stroke="#fff" stroke-width="1.6" opacity=".45" stroke-linecap="round"/></pattern>';
+TIERS.forEach(function(t,i){h+='<clipPath id="tc'+i+'"><path d="'+tierPath(t)+'"/></clipPath>';});
+h+='</defs>';
+// fondo: brillo y colinas
+h+='<circle cx="300" cy="380" r="340" fill="url(#glow)"/>';
+h+='<ellipse cx="300" cy="712" rx="336" ry="62" fill="#e9f5fc"/>';
+// tronco
+h+='<rect x="272" y="596" width="56" height="60" rx="6" fill="#6b4a2f"/><rect x="272" y="596" width="18" height="60" rx="6" fill="#855d3c"/>';
+// copas
+TIERS.forEach(function(t,i){
+  var d=tierPath(t);
+  if(i>0)h+='<path d="'+d+'" transform="translate(0,16)" fill="#000" opacity=".28"/>';
+  h+='<path d="'+d+'" fill="url(#tg)" stroke="#145a40" stroke-width="10" stroke-linejoin="round"/>';
+  var g='<g clip-path="url(#tc'+i+')">',n=Math.round((t.bot-t.top)*t.hw/260);
+  for(var k=0;k<n;k++){
+    var x=CX-t.hw+rnd()*2*t.hw,y=t.top+rnd()*(t.bot-t.top),L=8+rnd()*8,dir=x<CX?1:-1;
+    g+='<path d="M'+x.toFixed(0)+','+y.toFixed(0)+' l'+(dir*L*.5).toFixed(1)+','+(L).toFixed(1)+'" stroke="'+(rnd()<.55?"#0f4a35":"#5cc79a")+'" stroke-width="2" stroke-linecap="round" opacity="'+(.18+rnd()*.25).toFixed(2)+'"/>';
+  }
+  var w=2*t.hw/t.n;
+  for(var q=0;q<t.n;q++){var xm=CX+t.hw-q*w-w/2;g+='<path d="M'+(xm-w*.4)+','+(t.bot-6)+' Q'+xm+','+(t.bot+18)+' '+(xm+w*.4)+','+(t.bot-6)+'" stroke="#0f4a35" stroke-width="3" fill="none" opacity=".35"/>';}
+  g+='</g>';h+=g;
+});
+// guirnaldas con perlas
+function garland(p){return '<path d="'+p+'" fill="none" stroke="#c9d6e0" stroke-width="1.6" opacity=".9"/><path d="'+p+'" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 12" opacity=".95"/>';}
+h+=garland("M218,246 Q300,292 382,246")+garland("M184,338 Q300,402 416,338")+garland("M142,470 Q300,548 458,470")+garland("M102,560 Q300,652 498,560");
+// estrella
+var sp="";for(var k=0;k<10;k++){var rr=k%2?13:31,an=-Math.PI/2+k*Math.PI/5;sp+=(300+rr*Math.cos(an)).toFixed(1)+","+(40+rr*Math.sin(an)).toFixed(1)+" ";}
+h+='<circle class="starglow" cx="300" cy="40" r="60" fill="url(#sg)" pointer-events="none"/><g class="gift" id="starBtn" tabindex="0" role="button" aria-label="Equipo IHM"><circle cx="300" cy="42" r="38" fill="#fff" opacity="0"/><polygon points="'+sp+'" fill="#fff6d6" stroke="#ffe9a0" stroke-width="3" stroke-linejoin="round"/></g>';
+// luces y adornos pequeños
+var placed=POS.concat([SAR]).map(function(p){return [p[0],p[1],p[2]+4];});
+function free(x,y,r){for(var i=0;i<placed.length;i++){if(Math.hypot(x-placed[i][0],y-placed[i][1])<r+placed[i][2]+4)return false;}return true;}
+var deco="",nd=0,tries=0,types=["b","b","s","b","sf","b","g","c","b","s"],cl=["#009cde","#ff671f","#e8f6fd","#7fd0f2","#ffa270","#c9d6e0","#236192"];
+while(nd<40&&tries<6000){tries++;
+  var x=60+rnd()*480,y=110+rnd()*470,r=9+rnd()*5;
+  if(!allowed(x,y,r+14)||!free(x,y,r+6))continue;
+  var ty=types[nd%types.length],c=cl[nd%cl.length];placed.push([x,y,r+6]);nd++;
+  var X=x.toFixed(0),Y=y.toFixed(0);
+  if(ty==="sf"){var sfp="";[0,60,120].forEach(function(a){var dx=Math.cos(a*Math.PI/180)*12,dy=Math.sin(a*Math.PI/180)*12;sfp+='<line x1="'+(-dx).toFixed(1)+'" y1="'+(-dy).toFixed(1)+'" x2="'+dx.toFixed(1)+'" y2="'+dy.toFixed(1)+'"/>';});
+    deco+='<g transform="translate('+X+','+Y+')"><line x1="0" y1="-26" x2="0" y2="-12" stroke="#c9d6e0" stroke-width="1.5"/><g stroke="#fff" stroke-width="2.6" stroke-linecap="round">'+sfp+'</g></g>';}
+  else if(ty==="c"){deco+='<g transform="translate('+X+','+Y+')"><path d="M0,16 L0,-6 Q0,-17 -9,-17 Q-17,-17 -17,-8" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><path d="M0,16 L0,-6 Q0,-17 -9,-17 Q-17,-17 -17,-8" fill="none" stroke="#ff671f" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="4 5"/></g>';}
+  else{
+    var extra="";
+    if(ty==="s")extra='<rect x="'+(x-r).toFixed(1)+'" y="'+(y-r*.22).toFixed(1)+'" width="'+(2*r).toFixed(1)+'" height="'+(r*.44).toFixed(1)+'" fill="#fff" opacity=".6" clip-path="inherit"/>';
+    if(ty==="g")extra='<circle cx="'+(x-r*.3).toFixed(1)+'" cy="'+(y+r*.1).toFixed(1)+'" r="1.8" fill="#fff"/><circle cx="'+(x+r*.35).toFixed(1)+'" cy="'+(y-r*.25).toFixed(1)+'" r="1.6" fill="#fff"/><circle cx="'+(x+r*.1).toFixed(1)+'" cy="'+(y+r*.5).toFixed(1)+'" r="1.6" fill="#fff"/>';
+    deco+='<g><line x1="'+X+'" y1="'+(y-r-12).toFixed(0)+'" x2="'+X+'" y2="'+(y-r).toFixed(0)+'" stroke="#c9d6e0" stroke-width="1.5"/><rect x="'+(x-3.5).toFixed(1)+'" y="'+(y-r-5).toFixed(1)+'" width="7" height="6" rx="1.5" fill="#c9d6e0"/><circle cx="'+X+'" cy="'+Y+'" r="'+r.toFixed(1)+'" fill="'+c+'"/>'+(ty==="s"?'<path d="M'+(x-r)+','+y+' h'+(2*r)+'" stroke="#fff" stroke-width="'+(r*.45).toFixed(1)+'" opacity=".65"/>':'')+extra.replace(/<rect[^>]*clip-path="inherit"\/>/,'')+'<circle cx="'+X+'" cy="'+Y+'" r="'+r.toFixed(1)+'" fill="url(#sh)"/></g>';
+  }
+}
+h+=deco;
+var lights="",nl=0;tries=0;var lc=["#fff3c4","#7fd0f2","#ffc9a3","#ffffff"];
+while(nl<64&&tries<8000){tries++;
+  var x=50+rnd()*500,y=100+rnd()*490;
+  if(!allowed(x,y,8)||!free(x,y,6))continue;
+  nl++;placed.push([x,y,4]);
+  var dl=(rnd()*2.4).toFixed(2);
+  lights+='<g class="tw" style="animation-delay:'+dl+'s"><circle cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" r="8" fill="'+lc[nl%4]+'" opacity=".28"/><circle cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" r="3.4" fill="'+lc[nl%4]+'"/></g>';
+}
+h+=lights;
+// bolitas highlight
+HL.forEach(function(d,i){
+  var p=POS[i],r=p[2],tc=d.dk?"#1b2a38":"#fff",sw=reduce?"":'<animateTransform attributeName="transform" type="rotate" values="-2.5 0 '+(-r-22)+';2.5 0 '+(-r-22)+';-2.5 0 '+(-r-22)+'" dur="'+(3.4+i*.3).toFixed(1)+'s" repeatCount="indefinite"/>';
+  var nf=r>=40?27:25,lf=r>=40?11:10;
+  h+='<g class="orn" data-i="'+i+'" tabindex="0" role="button" aria-label="'+d.mo+', '+d.lab+': '+d.num+' '+d.short+'" transform="translate('+p[0]+','+p[1]+')">'+
+   '<g>'+sw+
+   '<line x1="0" y1="'+(-r-22)+'" x2="0" y2="'+(-r)+'" stroke="#c9d6e0" stroke-width="2"/>'+
+   '<rect x="-8" y="'+(-r-9)+'" width="16" height="10" rx="2.5" fill="#dfe8ee"/>'+
+   '<g class="ball"><circle r="'+r+'" fill="'+d.c+'"/><circle r="'+r+'" fill="url(#sh)"/>'+
+   '<text y="'+(r>=40?5:4)+'" text-anchor="middle" font-size="'+nf+'" font-weight="800" letter-spacing="1" fill="'+tc+'" font-family="Arial,sans-serif">'+AB[i]+'</text>'+
+   (d.l2?'<text y="19" text-anchor="middle" font-size="'+lf+'" font-weight="700" fill="'+tc+'" font-family="Arial,sans-serif">'+d.l2[0]+'</text><text y="31" text-anchor="middle" font-size="'+lf+'" font-weight="700" fill="'+tc+'" font-family="Arial,sans-serif">'+d.l2[1]+'</text></g>':'<text y="'+(r>=40?22:20)+'" text-anchor="middle" font-size="'+lf+'" font-weight="700" fill="'+tc+'" font-family="Arial,sans-serif">'+d.lab+'</text></g>')+
+   '<circle class="ring" r="'+(r+7)+'"/></g></g>';
+});
+// bolita SARInet plus (decorativa)
+(function(){var r=SAR[2],sw=reduce?"":'<animateTransform attributeName="transform" type="rotate" values="-2.5 0 '+(-r-22)+';2.5 0 '+(-r-22)+';-2.5 0 '+(-r-22)+'" dur="4.1s" repeatCount="indefinite"/>';
+  h+='<g id="sarBall" class="orn2" tabindex="0" role="button" aria-label="Reunión regional SARInet plus y REVELAC-i, Panamá, marzo" transform="translate('+SAR[0]+','+SAR[1]+')"><g class="ball">'+sw+
+   '<line x1="0" y1="'+(-r-14)+'" x2="0" y2="'+(-r)+'" stroke="#c9d6e0" stroke-width="2"/><rect x="-8" y="'+(-r-9)+'" width="16" height="10" rx="2.5" fill="#dfe8ee"/>'+
+   '<circle r="'+r+'" fill="#ffffff"/><circle r="'+r+'" fill="url(#sh)" opacity=".35"/>'+
+   '<image href="sarinet_color.png" x="-26" y="-30" width="52" height="60" preserveAspectRatio="xMidYMid meet"/></g></g>';})();
+// falda del árbol
+// regalos
+var gi=0;
+function bow(cx,y,rw,col){
+  var L=rw*2.7;
+  return '<g stroke="rgba(0,0,0,.22)" stroke-width="1.5" stroke-linejoin="round">'+
+   '<path d="M'+(cx-2)+','+y+' L'+(cx-rw*1.5)+','+(y+rw*2.1)+' L'+(cx-rw*.4)+','+(y+rw*1.9)+' L'+cx+','+(y+2)+'Z" fill="'+col+'"/>'+
+   '<path d="M'+(cx+2)+','+y+' L'+(cx+rw*1.5)+','+(y+rw*2.1)+' L'+(cx+rw*.4)+','+(y+rw*1.9)+' L'+cx+','+(y+2)+'Z" fill="'+col+'"/>'+
+   '<path d="M'+cx+','+y+' C'+(cx-L)+','+(y-L*.95)+' '+(cx-L*1.15)+','+(y+rw*.2)+' '+cx+','+y+'Z" fill="'+col+'"/>'+
+   '<path d="M'+cx+','+y+' C'+(cx+L)+','+(y-L*.95)+' '+(cx+L*1.15)+','+(y+rw*.2)+' '+cx+','+y+'Z" fill="'+col+'"/>'+
+   '<circle cx="'+cx+'" cy="'+y+'" r="'+(rw*.62)+'" fill="'+col+'"/></g>'+
+   '<path d="M'+(cx-L*.55)+','+(y-L*.42)+' Q'+(cx-L*.35)+','+(y-L*.6)+' '+(cx-L*.12)+','+(y-L*.28)+'" stroke="#fff" stroke-width="2" fill="none" opacity=".5" stroke-linecap="round"/>';
+}
+function gift(x,w,hh,body,lid,rib,pat,bowc,big,grp){
+  var yb=724,y=yb-hh,rw=Math.max(12,w*.17),cx=x+w/2,lh=Math.max(14,hh*.2),id="gcp"+(gi++);
+  var s='<g class="'+(grp?'deco':'gift')+'"'+(big?' id="bigGift" tabindex="0" role="button" aria-label="Curso: Manejo clínico de pacientes con fiebre amarilla"':'')+'>'+
+   '<clipPath id="'+id+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" rx="7"/></clipPath>'+
+   '<ellipse cx="'+cx+'" cy="'+(yb+3)+'" rx="'+(w*.58)+'" ry="6" fill="#000" opacity=".14"/>'+
+   '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" rx="7" fill="'+body+'"/>'+
+   (pat?'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" fill="url(#'+pat+')" clip-path="url(#'+id+')"/>':'')+
+   '<rect x="'+(x+w*.76)+'" y="'+y+'" width="'+(w*.24)+'" height="'+hh+'" fill="#000" opacity=".13" clip-path="url(#'+id+')"/>'+
+   '<rect x="'+(cx-rw/2)+'" y="'+y+'" width="'+rw+'" height="'+hh+'" fill="'+rib+'"/><rect x="'+(cx-rw/2)+'" y="'+y+'" width="'+(rw*.28)+'" height="'+hh+'" fill="#fff" opacity=".35"/>'+
+   '<rect x="'+(x-3)+'" y="'+y+'" width="'+(w+6)+'" height="'+lh+'" rx="5" fill="'+lid+'"/><rect x="'+(x-3)+'" y="'+y+'" width="'+(w+6)+'" height="3.5" rx="2" fill="#fff" opacity=".3"/>'+
+   '<rect x="'+(cx-rw/2)+'" y="'+y+'" width="'+rw+'" height="'+lh+'" fill="'+rib+'"/><rect x="'+(cx-rw/2)+'" y="'+y+'" width="'+(rw*.28)+'" height="'+lh+'" fill="#fff" opacity=".35"/>'+
+   bow(cx,y+1,rw*.8,bowc);
+  if(big)s+='<text x="'+cx+'" y="'+(yb+28)+'" text-anchor="middle" font-size="14" font-weight="700" fill="#236192" font-family="Arial,sans-serif">Curso</text>';
+  return s+'</g>';
+}
+h+='<g class="gift" id="dashGift" tabindex="0" role="button" aria-label="Tableros de vigilancia">';
+h+=gift(116,64,100,"#ff671f","#e0500f","#ffffff","pstr","#ffffff",false,true);
+h+=gift(32,90,70,"#236192","#17446a","#ff671f","pdots","#ff671f",false,true);
+h+='<text x="106" y="752" text-anchor="middle" font-size="14" font-weight="700" fill="#236192" font-family="Arial,sans-serif">Tableros</text></g>';
+h+=gift(226,148,104,"#009cde","#0a79b3","#ffffff",null,"#ff671f",true);
+// montaña de libros
+function book(x,y,w,hh,col,kind,rot){
+  var s='<g transform="rotate('+rot+' '+(x+w/2)+' '+(y+hh/2)+')">';
+  if(kind==="spine"){
+    s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" rx="3" fill="'+col+'"/><rect x="'+x+'" y="'+y+'" width="'+w+'" height="3" rx="2" fill="#fff" opacity=".28"/>'+
+       '<rect x="'+x+'" y="'+(y+hh-4)+'" width="'+w+'" height="4" rx="2" fill="#000" opacity=".2"/>'+
+       '<rect x="'+(x+10)+'" y="'+y+'" width="3" height="'+hh+'" fill="#fff" opacity=".6"/><rect x="'+(x+16)+'" y="'+y+'" width="2" height="'+hh+'" fill="#fff" opacity=".4"/>'+
+       '<rect x="'+(x+w*.36)+'" y="'+(y+hh*.28)+'" width="'+(w*.34)+'" height="'+(hh*.44)+'" rx="2" fill="#fff" opacity=".85"/>'+
+       '<rect x="'+(x+w-18)+'" y="'+y+'" width="2" height="'+hh+'" fill="#fff" opacity=".4"/><rect x="'+(x+w-13)+'" y="'+y+'" width="3" height="'+hh+'" fill="#fff" opacity=".6"/>';
+  }else{
+    var ln="";for(var k=1;k<4;k++)ln+='<line x1="'+(x+6)+'" y1="'+(y+k*hh/4)+'" x2="'+(x+w-4)+'" y2="'+(y+k*hh/4)+'" stroke="#c9b9a0" stroke-width="1"/>';
+    s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" rx="3" fill="#fff6e5"/>'+ln+
+       '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="4" rx="2" fill="'+col+'"/><rect x="'+x+'" y="'+(y+hh-4)+'" width="'+w+'" height="4" rx="2" fill="'+col+'"/>'+
+       '<rect x="'+x+'" y="'+y+'" width="7" height="'+hh+'" rx="3" fill="'+col+'"/>';
+  }
+  return s+'</g>';
+}
+var BY=724;
+h+='<g class="gift" id="bookPile" tabindex="0" role="button" aria-label="Libros: publicaciones y curso"><ellipse cx="476" cy="'+(BY+3)+'" rx="92" ry="6" fill="#000" opacity=".14"/>'+
+  book(396,BY-28,160,28,"#236192","spine",0)+
+  book(408,BY-28-26,138,26,"#ff671f","pages",-1)+
+  book(402,BY-28-26-26,124,26,"#009cde","spine",1.5)+
+  book(418,BY-28-26-26-24,100,24,"#236192","pages",-2)+
+  book(430,BY-28-26-26-24-22,76,22,"#ff671f","spine",1)+
+  '<text x="476" y="'+(BY+28)+'" text-anchor="middle" font-size="14" font-weight="700" fill="#236192" font-family="Arial,sans-serif">Publicaciones</text></g>';
+svg.innerHTML=h;
+
+// modal
+var veil=document.getElementById("veil"),cur=-1,lastEl=null;
+function setPic(d){
+  var pic=document.getElementById("ppic");pic.innerHTML="";
+  if(d.photo){var box=document.createElement("div");box.className="pbox";
+    var im=document.createElement("img");im.className="photo";im.src=d.photo;im.alt=d.alt;
+    box.appendChild(im);pic.appendChild(box);}
+  else{var n=document.createElement("div");n.className="nophoto";n.textContent="Foto grupal por agregar";pic.appendChild(n);}
+}
+function show(i){
+  rst();
+  var d=HL[i];cur=i;
+  document.getElementById("card").style.setProperty("--pc",d.ac||d.c);
+  document.getElementById("prow").style.display="none";document.getElementById("psum").style.display="none";
+  document.getElementById("pline").style.display="none";
+  document.getElementById("ptag").textContent=d.tag;
+  var pt=document.getElementById("ptitle");pt.textContent=d.title;pt.classList.add("hl");
+  var lk=document.getElementById("plink");lk.style.display="";lk.textContent="Ver más";
+  if(d.url){lk.href=d.url;lk.removeAttribute("aria-disabled");lk.classList.remove("off");lk.textContent="Ver más →";}
+  else{lk.removeAttribute("href");lk.setAttribute("aria-disabled","true");lk.classList.add("off");lk.textContent="Ver más · link por agregar";}
+  document.getElementById("pline").textContent=d.line;
+  document.getElementById("card").classList.toggle("two",!!d.photo);
+  setPic(d);open_();
+  document.getElementById("pprev").style.display=i>0?"":"none";
+  document.getElementById("pnext").style.display=i<HL.length-1?"":"none";
+  document.getElementById("pnext").textContent="Siguiente";
+}
+var SARD={c:"#236192",tag:"Marzo · Panamá",title:"Reunión regional SARInet plus y REVELAC-i",url:"https://www.paho.org/en/news/26-3-2026-regional-meeting-sarinet-plus-and-revelac-i-promotes-integrated-approach",photo:"sarmeet.jpg",pos:"50% 50%",alt:"Foto de grupo de los participantes de la reunión regional SARInet plus y REVELAC-i en Panamá"};
+function showSar(){
+  rst();var d=SARD;cur=-2;
+  document.getElementById("card").style.setProperty("--pc",d.c);
+  document.getElementById("prow").style.display="none";document.getElementById("psum").style.display="none";
+  document.getElementById("pline").style.display="none";
+  document.getElementById("ptag").textContent=d.tag;
+  var pt=document.getElementById("ptitle");pt.textContent=d.title;pt.classList.add("hl");
+  var lk=document.getElementById("plink");lk.style.display="";lk.href=d.url;lk.removeAttribute("aria-disabled");lk.classList.remove("off");lk.textContent="Ver más →";
+  document.getElementById("card").classList.add("two");
+  setPic(d);open_();
+  document.getElementById("pprev").style.display="none";document.getElementById("pnext").style.display="none";
+}
+function showSummary(){
+  rst();
+  cur=HL.length;
+  document.getElementById("card").style.setProperty("--pc","#ff671f");
+  document.getElementById("prow").style.display="none";document.getElementById("pline").style.display="none";
+  document.getElementById("ptag").textContent="Resumen del año";
+  document.getElementById("ptitle").textContent="IHM 2026 en seis highlights";
+  var sum=document.getElementById("psum");sum.style.display="";sum.innerHTML="";
+  HL.forEach(function(d){var li=document.createElement("li");li.className=d.dk?"dk":"";li.style.setProperty("--c",d.c);
+    li.innerHTML='<b>'+d.num+'</b><span>'+d.lab+'<small>'+d.mo+' · '+d.short+'</small></span>';sum.appendChild(li);});
+  document.getElementById("ppic").innerHTML="";
+  open_();
+  document.getElementById("pprev").style.display="";document.getElementById("pnext").style.display="none";
+}
+var PUBS=[
+ {k:"Publicación",t:"Guía práctica para el abordaje de brotes por patógenos transmisibles en establecimientos de salud en las Américas",i:"pub1.jpg",u:"https://iris.paho.org/handle/10665.2/72286"},
+ {k:"Publicación",t:"Technical guidance for an integrated approach to routine surveillance of respiratory viruses in the Americas",i:"pub2.jpg",u:"https://iris.paho.org/handle/10665.2/71817"},
+ {k:"Publicación",t:"Developing data literacy core capacities to improve respiratory virus surveillance in the Americas",i:"pub3.jpg",u:"https://iris.paho.org/handle/10665.2/71498"},
+ {k:"Publicación",t:"Response strategy and donor appeal. Measles outbreaks in the Americas",i:"sar2.jpg",u:"https://iris.paho.org/handle/10665.2/71818"},
+ {k:"Publicación",t:"Guía de manejo clínico del paciente grave con fiebre amarilla",i:"fa.jpg",u:"https://iris.paho.org/handle/10665.2/70652"},
+ {k:"Publicación",t:"Clinical management of hantavirus infection, including Andes virus disease",i:"hanta.jpg",u:"https://iris.paho.org/handle/10665.2/71526"},
+ {k:"Publicación",t:"Manejo clínico y medidas de prevención y control para la infección por sarampión",i:"sar.jpg",u:"https://iris.paho.org/handle/10665.2/72427"},
+ {k:"Curso",t:"Manejo Clínico de Pacientes con Fiebre Amarilla",i:"curso.jpg",u:"https://campus.paho.org/es/curso/fiebre-amarilla"}
+];
+function showTiles(list,one,kind){
+  rst();cur=-1;
+  var card=document.getElementById("card");card.style.setProperty("--pc","#236192");card.classList.add("bare");
+  document.getElementById("prow").style.display="none";document.getElementById("psum").style.display="none";
+  document.getElementById("pline").style.display="none";
+  var pic=document.getElementById("ppic");pic.innerHTML="";
+  var g=document.createElement("div");g.className="pubs"+(one?" one":"")+(kind?" "+kind:"");
+  list.forEach(function(p){
+    var a=document.createElement("a");a.href=p.u;a.target="_blank";a.rel="noopener noreferrer";a.className=p.k==="Curso"?"course":"book";
+    var cv=document.createElement("div");cv.className="cv";var im=document.createElement("img");im.src=p.i;im.alt="Portada: "+p.t;cv.appendChild(im);
+    var tx=document.createElement("div");tx.className="tx";var sm=document.createElement("small");sm.style.display="none";var sp=document.createElement("span");sp.textContent=p.t;
+    tx.appendChild(sm);tx.appendChild(sp);a.appendChild(cv);a.appendChild(tx);g.appendChild(a);
+  });
+  pic.appendChild(g);open_();
+  document.getElementById("pprev").style.display="none";document.getElementById("pnext").style.display="none";
+}
+var DASH=[
+ {k:"Tablero",t:"Sistemas de vigilancia de virus respiratorios en la región de las Américas, 2025",i:"dash1.jpg",u:"https://dashboards.pahoflu.com/app/Landscape/"},
+ {k:"Tablero",t:"Situación de Influenza, SARS-CoV-2, VSR y otros virus respiratorios - Región de las Américas",i:"dash2.jpg",u:"https://dashboards.pahoflu.com/app/respiratory_viruses/"}
+];
+function showDash(){showTiles(DASH,false,"dash");}
+function showBooks(){showTiles(PUBS.filter(function(p){return p.k!=="Curso";}),false,"many");}
+function showCourse(){showTiles(PUBS.filter(function(p){return p.k==="Curso";}),true);}
+var TEAM=[{"id": "uc", "name": "Jefatura de la unidad", "c": "#ff671f", "p": [["Andrea Vicari", "andreavicari.jpg"]]}, {"id": "epi", "name": "Epidemiología y vigilancia", "c": "#009cde", "p": [["Marc Rondy", "marcrondy.jpg"], ["Paula Couto", "paulacouto.jpg"], ["Nelson Alvis", "nelsonalvis.jpg"], ["Yury García", "yurygarcia.jpg"], ["Marisol Valenzuela", "marisolvalenzuela.jpg"], ["Ornella Cyrus", "ornellacyrus.jpg"], ["Diana Malo", "dianamalo.jpg"], ["Martín Lotto", "martinlotto.jpg"]]}, {"id": "lab", "name": "Microbiología y laboratorios", "c": "#236192", "p": [["Jairo Méndez", "jairomendez.jpg"], ["Juliana Leite", "julianaleite.jpg"], ["Gabriela Segura", "gabrielasegura.jpg"], ["Lionel Gresh", "lionelgresh.jpg"], ["Mariela Martínez", "marielamartinez.jpg"], ["Juliana Barbosa", "julianabarbosa.jpg"], ["Leticia Franco", "leticiafranco.jpg"], ["Madelaine Sugasti", "madelainesugasti.jpg"], ["Isabel Chinen", "isabelchinen.jpg"]]}, {"id": "cli", "name": "Manejo clínico, PCI y Una Salud", "c": "#009cde", "p": [["Ángel Rodríguez", "angelrodriguez.jpg"], ["Milena Corredor", "milenacorredor.jpg"], ["Priscila Born", "priscilaborn.jpg"]]}, {"id": "sis", "name": "Sistemas de información", "c": "#236192", "p": [["Joel Tavárez", "joeltavarez.jpg"], ["Ricardo Guevara", "ricardoguevara.jpg"], ["Santiago Olszevicki", "santiagoolszevicki.jpg"]]}, {"id": "pm", "name": "Gestión de proyectos", "c": "#ff671f", "p": [["Angella Smith", "angellasmith.jpg"], ["Natalie Tan", "natalietan.jpg"]]}, {"id": "com", "name": "Comunicaciones", "c": "#009cde", "p": [["Natalia Acosta", "nataliaacosta.jpg"]]}, {"id": "adm", "name": "Apoyo administrativo", "c": "#236192", "p": [["Georgegette Pusey", "georgegettepusey.jpg"], ["Yessica González", "yessicagonzalez.jpg"]]}, {"id": "hr", "name": "Socios de recursos humanos", "c": "#ff671f", "p": [["Consuelo Daza", "consuelodaza.jpg"], ["Alex García", "alexgarcia.jpg"]]}];
+function rst(){document.getElementById("card").classList.remove("two");document.getElementById("ptitle").classList.remove("hl");document.getElementById("plink").style.display="none";document.getElementById("card").classList.remove("bare");document.getElementById("card").classList.remove("wide");document.getElementById("pprev").textContent="Anterior";}
+function showTeam(){
+  cur=-1;rst();
+  var card=document.getElementById("card");card.style.setProperty("--pc","#ffb703");card.classList.add("wide");
+  document.getElementById("prow").style.display="none";document.getElementById("psum").style.display="none";
+  document.getElementById("pline").style.display="none";
+  document.getElementById("ptag").textContent="Equipo IHM";
+  document.getElementById("ptitle").textContent="Gestión de Amenazas Infecciosas";
+  var pic=document.getElementById("ppic");pic.innerHTML="";
+  var row=document.createElement("div");row.className="ppl all";
+  var FIRST=["Andrea Vicari","Marc Rondy","Jairo Méndez","Ángel Rodríguez"],LAST=["Natalia Acosta","Joel Tavárez","Ricardo Guevara","Santiago Olszevicki"];
+  var all=[];TEAM.forEach(function(a){a.p.forEach(function(p){all.push({n:p[0],i:p[1],c:a.c});});});
+  var mid=all.filter(function(x){return FIRST.indexOf(x.n)<0&&LAST.indexOf(x.n)<0;});
+  var ord=FIRST.map(function(n){return all.filter(function(x){return x.n===n})[0];}).concat(mid,LAST.map(function(n){return all.filter(function(x){return x.n===n})[0];}));
+  ord.forEach(function(p){var f=document.createElement("figure");f.style.setProperty("--ac",p.c);var im=document.createElement("img");im.src="team/"+p.i;im.alt=p.n;
+    var c=document.createElement("figcaption");c.textContent=p.n;f.appendChild(im);f.appendChild(c);row.appendChild(f);});
+  pic.appendChild(row);open_();
+  document.getElementById("pprev").style.display="none";document.getElementById("pnext").style.display="none";
+}
+function open_(){veil.classList.add("on");document.getElementById("pclose").focus();}
+function closeIt(){veil.classList.remove("on");if(lastEl&&lastEl.focus)lastEl.focus();}
+function go(n){if(n<0)return;if(n>=HL.length){showSummary();return;}show(n);}
+document.getElementById("pclose").addEventListener("click",closeIt);
+document.getElementById("pprev").addEventListener("click",function(){if(cur===-2){showTeam();return;}go(cur-1)});
+document.getElementById("pnext").addEventListener("click",function(){go(cur+1)});
+veil.addEventListener("click",function(e){if(e.target===veil)closeIt();});
+document.addEventListener("keydown",function(e){
+  if(!veil.classList.contains("on"))return;
+  if(e.key==="Escape")closeIt();else if(e.key==="ArrowRight"&&cur>=0&&cur<HL.length)go(cur+1);else if(e.key==="ArrowLeft"&&cur>0)go(cur-1);
+});
+function wire(el,fn){
+  function act(){lastEl=el;fn();}
+  el.addEventListener("click",act);
+  el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();act();}});
+}
+wire(document.getElementById("sarBall"),showSar);
+Array.prototype.forEach.call(svg.querySelectorAll(".orn"),function(g){wire(g,function(){show(+g.getAttribute("data-i"));});});
+wire(document.getElementById("bookPile"),showBooks);
+wire(document.getElementById("bigGift"),showCourse);
+wire(document.getElementById("dashGift"),showDash);
+wire(document.getElementById("starBtn"),showTeam);
+
+// nieve
+(function(){
+  if(reduce)return;
+  var c=document.getElementById("snow"),x=c.getContext("2d"),W,H,flakes=[];
+  function size(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}
+  size();window.addEventListener("resize",size);
+  for(var i=0;i<34;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.4,v:.14+Math.random()*.34,d:Math.random()*6});
+  (function tick(){
+    x.clearRect(0,0,W,H);x.fillStyle="rgba(255,255,255,.7)";
+    flakes.forEach(function(f){
+      f.y+=f.v;f.d+=.006;f.x+=Math.sin(f.d)*.2;
+      if(f.y>H+5){f.y=-5;f.x=Math.random()*W;}
+      x.beginPath();x.arc(f.x,f.y,f.r,0,6.283);x.fill();
+    });
+    requestAnimationFrame(tick);
+  })();
+})();
+
+(function(){
+  var b=document.getElementById("fsBtn"),t=document.getElementById("fsTxt"),de=document.documentElement;
+  if(!(document.fullscreenEnabled||document.webkitFullscreenEnabled))return;
+  b.style.display="inline-flex";
+  function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+  function upd(){t.textContent=isFs()?"Salir":"Pantalla completa";}
+  b.addEventListener("click",function(){
+    try{
+      if(isFs()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}
+      else{var r=(de.requestFullscreen||de.webkitRequestFullscreen).call(de);if(r&&r.catch)r.catch(function(){});}
+    }catch(e){}
+  });
+  document.addEventListener("fullscreenchange",upd);document.addEventListener("webkitfullscreenchange",upd);
+})();
+</script>
+</body>
+</html>
